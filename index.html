@@ -314,7 +314,7 @@ function closeApply(){
   document.body.style.overflow='';
 }
 
-function handleApply(){
+async function handleApply(){
   const n=document.getElementById('f-name').value.trim();
   const e=document.getElementById('f-email').value.trim();
   const t=document.getElementById('f-tier').value;
@@ -326,10 +326,49 @@ function handleApply(){
     });
     return;
   }
-  closeApply();
-  const s=document.getElementById('success');
-  s.classList.add('open');
-  setTimeout(()=>s.classList.remove('open'),4000);
+
+  // Show loading state
+  const btn=document.querySelector('.app-submit');
+  const origText=btn.innerHTML;
+  btn.innerHTML=currentLang==='ar'?'جارٍ الإرسال...':'Sending...';
+  btn.style.opacity='0.7';
+  btn.disabled=true;
+
+  try {
+    const res = await fetch('https://formspree.io/f/xjgjgwob', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ name: n, email: e, tier: t, net_worth: w })
+    });
+
+    if (res.ok) {
+      closeApply();
+      // Reset form
+      ['f-name','f-email'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('f-tier').selectedIndex=0;
+      document.getElementById('f-nw').selectedIndex=0;
+      // Show success
+      const s=document.getElementById('success');
+      s.classList.add('open');
+      setTimeout(()=>s.classList.remove('open'),4000);
+    } else {
+      throw new Error('Failed');
+    }
+  } catch(err) {
+    btn.innerHTML=currentLang==='ar'?'حدث خطأ. حاول مجدداً':'Error. Please try again.';
+    btn.style.opacity='1';
+    btn.style.color='#ff6b6b';
+    setTimeout(()=>{
+      btn.innerHTML=origText;
+      btn.style.color='';
+      btn.disabled=false;
+    }, 2500);
+    return;
+  }
+
+  btn.innerHTML=origText;
+  btn.style.opacity='1';
+  btn.disabled=false;
 }
 </script>
 </body>
